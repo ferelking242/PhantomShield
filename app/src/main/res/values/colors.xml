@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    
+    <!-- Custom colors -->
+    <color name="primary">#FF2196F3</color>
+    <color name="primary_dark">#FF1976D2</color>
+    <color name="accent">#FF00BCD4</color>
+    <color name="background">#FFF5F5F5</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="error">#FFB00020</color>
+    
+    <!-- Status colors -->
+    <color name="status_active">#FF4CAF50</color>
+    <color name="status_paused">#FFFF9800</color>
+    <color name="status_stopped">#FFF44336</color>
+    
+    <!-- Heatmap colors -->
+    <color name="heatmap_low">#8000FF00</color>
+    <color name="heatmap_medium">#80FFFF00</color>
+    <color name="heatmap_high">#80FF0000</color>
+    
+    <!-- Dead zone overlay -->
+    <color name="dead_zone_overlay">#80FF0000</color>
+    <color name="dead_zone_border">#FFFF0000</color>
+    <color name="drawing_zone">#8000BFFF</color>
+</resources>
+

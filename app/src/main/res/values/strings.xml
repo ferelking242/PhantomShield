@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ghost Touch Blocker</string>
+    
+    <!-- Main Activity -->
+    <string name="service_status">Service Status:</string>
+    <string name="status_active">Active - Blocking touches</string>
+    <string name="status_paused">Paused - Not blocking</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="enable_blocker">Enable Blocker</string>
+    <string name="disable_blocker">Disable Blocker</string>
+    <string name="ghost_touch_detection">Ghost Touch Detection</string>
+    <string name="area_manager">Area Manager</string>
+    <string name="settings">Settings</string>
+    <string name="main_description">Block unwanted finger touches while allowing S Pen and scrcpy inputs</string>
+    <string name="permission_required">Overlay Permission Required</string>
+    <string name="permission_message">This app needs overlay permission to block touches. Please grant the permission in settings.</string>
+    <string name="open_settings">Open Settings</string>
+    
+    <!-- Detection Activity -->
+    <string name="start_detection">Start Detection</string>
+    <string name="stop_detection">Stop Detection</string>
+    <string name="detection_running">Detection Running…</string>
+    <string name="total_touches">Total Touches: %d</string>
+    <string name="ghost_touches">Ghost Touches: %d</string>
+    <string name="detection_duration">Duration: %s</string>
+    <string name="clear_data">Clear Data</string>
+    <string name="export_data">Export Data</string>
+    <string name="detection_info">Touch the screen normally. Ghost touches will be detected automatically.</string>
+    
+    <!-- Area Manager -->
+    <string name="add_zone">Add Zone</string>
+    <string name="edit_zone">Edit Zone</string>
+    <string name="delete_zone">Delete Zone</string>
+    <string name="save_zone">Save Zone</string>
+    <string name="cancel">Cancel</string>
+    <string name="no_zones">No dead zones defined. Tap + to add one.</string>
+    <string name="zone_item">Zone %d: (%d, %d) to (%d, %d)</string>
+    <string name="block_all_touches">Block all touches</string>
+    <string name="block_finger_only">Block finger only (allow S Pen)</string>
+    <string name="draw_zone_hint">Draw a rectangle on the screen to define a dead zone</string>
+    <string name="auto_suggest">Auto-suggest from detection</string>
+    <string name="clear_all_zones">Clear All Zones</string>
+    
+    <!-- Settings -->
+    <string name="detection_sensitivity">Detection Sensitivity</string>
+    <string name="ghost_touch_threshold">Ghost Touch Threshold (ms)</string>
+    <string name="detection_duration_setting">Default Detection Duration</string>
+    <string name="profiles">Profiles</string>
+    <string name="save_profile">Save Profile</string>
+    <string name="load_profile">Load Profile</string>
+    <string name="clear_all_data">Clear All Data</string>
+    <string name="about">About</string>
+    <string name="version">Version 1.0</string>
+    <string name="about_text">Ghost Touch Blocker helps protect your device from unwanted touch inputs while preserving S Pen and scrcpy functionality.</string>
+    
+    <!-- Notifications -->
+    <string name="notification_channel_name">Touch Blocker Service</string>
+    <string name="notification_channel_description">Shows the status of the touch blocker service</string>
+    <string name="notification_title">Ghost Touch Blocker</string>
+    <string name="notification_active">Active - Blocking touches</string>
+    <string name="notification_paused">Paused - Not blocking</string>
+    <string name="notification_action_enable">Enable</string>
+    <string name="notification_action_disable">Disable</string>
+    <string name="notification_action_stop">Stop Service</string>
+    
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="confirm_clear">Are you sure you want to clear all data?</string>
+    
+    <!-- Accessibility Service -->
+    <string name="accessibility_service_description">Ghost Touch Blocker filters unwanted touch inputs while allowing S Pen and scrcpy to work normally. This service needs to be enabled in Accessibility Settings for the app to function.</string>
+    <string name="accessibility_permission_required">Accessibility Permission Required</string>
+    <string name="accessibility_permission_message">This app requires Accessibility permission to filter touch events. Please enable Ghost Touch Blocker in Accessibility Settings.</string>
+    <string name="open_accessibility_settings">Open Accessibility Settings</string>
+    
+    <!-- Touch Detector Service -->
+    <string name="touch_detector_description">Detects finger vs stylus touches to enable smart blocking in dynamic modes. Does not block any touches - only observes and reports touch types.</string>
+    <string name="touch_detector_summary">Touch Type Detector for Smart Blocking</string>
+    
+    <!-- Trust Anchor Service -->
+    <string name="trust_anchor_description">Makes the app a trusted window for touch pass-through on Android 12+. This service does not process any events - it exists solely to grant trust status for dynamic touch blocking modes.</string>
+    <string name="trust_anchor_summary">Trust Anchor for Dynamic Touch Modes</string>
+</resources>
+

@@ -1,175 +1,125 @@
-# Ghost Touch Blocker
+# Phantom Shield
 
-An Android application designed to block unwanted ghost touches on Samsung devices while preserving S Pen and scrcpy functionality.
+Phantom Shield blocks **phantom (ghost) touches** on Android phones without breaking the inputs you
+actually want: S Pen stylus strokes and scrcpy / ADB-injected touches keep working.
+
+It is aimed at Samsung devices (and any other panel) that register touches nobody made — typically
+after a drop, a bad digitiser, or a failing screen protector. Instead of replacing the digitiser you
+draw the unreliable regions of the screen and Phantom Shield swallows only the touches that land
+there.
+
+> Derived from [mhdzumair/Ghost-Touch-Blocker](https://github.com/mhdzumair/Ghost-Touch-Blocker).
+> The application id (`com.ghosttouch.blocker`) is intentionally unchanged so existing installs keep
+> their saved dead zones and settings.
 
 ## Features
 
-### Core Functionality
-- **Smart Touch Blocking**: Blocks finger touches from physical touchscreen while allowing:
-  - S Pen (stylus) touches to pass through
-  - scrcpy/ADB injected touches (virtual devices)
-- **Foreground Service**: Runs as a persistent service with notification controls
-- **Quick Controls**: Enable/disable blocking directly from notification menu
+- **Dead zones** — draw rectangular regions that swallow touches, either all touches or finger
+  touches only (so an S Pen can still be used on top of the zone).
+- **Four blocking modes** — global vs. zones-only, and static (block everything) vs. dynamic
+  (finger only, let the stylus through).
+- **Ghost touch detection** — records touches, flags rapid unintended ones, and renders a live
+  heatmap so you can see *where* the panel misbehaves before you draw a zone.
+- **Per-zone orientation** — a zone drawn in portrait does not get applied in landscape, and vice
+  versa.
+- **Foreground service** with notification controls (toggle / stop) and start-on-boot.
+- **In-app log viewer** with export, for diagnosing why a touch was or was not blocked.
 
-### Advanced Features
+## Blocking modes
 
-#### 1. Ghost Touch Detection
-- Real-time touch event monitoring and recording
-- Visual heatmap overlay showing touch frequency across screen areas
-- Ghost touch detection algorithm (identifies rapid, unintended touches)
-- Statistics display: total touches, ghost touches, detection duration
-- Export detection data for analysis
+| Mode | Scope | What is blocked |
+| --- | --- | --- |
+| `STATIC_GLOBAL` | Whole screen | Every touch |
+| `STATIC_ZONES` | Defined zones | Every touch inside a zone |
+| `DYNAMIC_GLOBAL` | Whole screen | Finger touches only — stylus and virtual (scrcpy) devices pass through |
+| `DYNAMIC_ZONES` | Defined zones | Finger touches inside a zone — stylus and virtual devices pass through |
 
-#### 2. Selective Area Blocking (Dead Zones)
-- Draw custom rectangular areas to block on screen
-- Configure zones to block all touches or finger touches only
-- Visual overlay showing blocked areas (semi-transparent red)
-- Save/load zone configurations
-- Auto-suggest zones based on ghost touch detection data
-- Per-zone blocking settings
+Dynamic modes need an `AccessibilityService` (`TrustAnchorAccessibilityService`) in addition to the
+overlay: the overlay window is what consumes touches, the accessibility service is what makes the
+window a trusted one on Android 12+ and lets the app dismiss the notification shade while blocking
+is active.
 
-#### 3. Settings & Configuration
-- Adjustable ghost touch sensitivity threshold (50-500ms)
-- Configurable detection duration (10-300 seconds)
-- Sensitivity slider (1-10 scale)
-- Clear all data option
-- Persistent preferences storage
+## Requirements
 
-## Technical Details
+- Android 6.0 (API 23) or newer, arm64 device.
+- `SYSTEM_ALERT_WINDOW` — required, the overlay is what intercepts touches.
+- `POST_NOTIFICATIONS` (Android 13+) — required for the foreground-service notification.
+- Accessibility service — required for the dynamic modes.
 
-### Architecture
-- **Language**: Kotlin
-- **Min SDK**: 23 (Android 6.0)
-- **Target SDK**: 34 (Android 14)
-- **Architecture Components**: 
-  - ViewBinding for type-safe view access
-  - SharedPreferences for data persistence
-  - RecyclerView for lists
-  - Custom Views for heatmap and zone drawing
+## Install
 
-### Key Components
+Grab the APK from the [Releases](https://github.com/ferelking242/PhantomShield/releases) page, or from
+the artifacts of the latest *Build Android armv8 only* workflow run.
 
-#### TouchBlockerService
-- Foreground service with overlay window (TYPE_APPLICATION_OVERLAY)
-- Touch event interception and filtering
-- Dead zone checking
-- Notification with action buttons
-
-#### Data Models
-- `TouchEvent`: Touch event data with coordinates, timestamp, tool type, device info
-- `DeadZone`: Rectangular blocked area with configuration
-
-#### Custom Views
-- `HeatmapView`: Grid-based touch frequency visualization
-- `DrawZoneView`: Interactive dead zone drawing and display
-
-#### Utilities
-- `PreferencesManager`: Centralized preferences handling
-- `PermissionHelper`: Permission checking and requesting
-
-### Touch Detection Logic
-
-The app identifies and handles different touch types:
-
-```kotlin
-// Always allow stylus
-if (toolType == MotionEvent.TOOL_TYPE_STYLUS) -> Allow
-
-// Always allow virtual devices (scrcpy)
-if (deviceId == -1 || deviceName contains "virtual"/"scrcpy") -> Allow
-
-// Check dead zones
-if (touch in dead zone) {
-    if (zone.blockAll) -> Block
-    if (zone.blockFingerOnly && isFinger) -> Block
-}
-
-// Block finger touches from physical devices
-if (toolType == MotionEvent.TOOL_TYPE_FINGER && !isVirtual) -> Block
+```bash
+adb install -r PhantomShield-v1.2-arm64-v8a.apk
 ```
 
-## Permissions
+The APK is signed with the CI key (see below), so installing it over a build signed with a different
+key requires `adb uninstall com.ghosttouch.blocker` first.
 
-Required permissions:
-- `SYSTEM_ALERT_WINDOW`: For overlay window to intercept touches
-- `FOREGROUND_SERVICE`: To run as foreground service
-- `FOREGROUND_SERVICE_SPECIAL_USE`: Android 14+ foreground service requirement
-- `POST_NOTIFICATIONS`: Android 13+ notification permission
+## Build locally
 
-## Installation
+JDK 17 and the Android SDK (platform 34, build-tools 34.0.0) are required.
 
-1. Build the project in Android Studio
-2. Install on device: `./gradlew installDebug`
-3. Grant overlay permission when prompted
-4. Enable the blocker service from main screen
+```bash
+# point Gradle at your SDK
+echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-## Usage
-
-### Basic Usage
-1. Launch the app
-2. Grant overlay permission if requested
-3. Toggle "Enable Blocker" switch
-4. Service runs in background with notification
-
-### Ghost Touch Detection
-1. Open "Ghost Touch Detection" from main screen
-2. Tap FAB to start detection
-3. Use device normally - touches are recorded
-4. View heatmap and statistics
-5. Export data if needed
-
-### Dead Zone Management
-1. Open "Area Manager" from main screen
-2. Tap FAB (+) to enter drawing mode
-3. Draw rectangle on problem areas
-4. Choose blocking mode (finger only or all touches)
-5. Save and repeat for multiple zones
-
-### Notification Controls
-- Tap notification to open app
-- Use "Enable/Disable" button to toggle blocking
-- Use "Stop Service" to stop the service completely
-
-## Project Structure
-
-```
-app/src/main/
-├── java/com/ghosttouch/blocker/
-│   ├── data/
-│   │   ├── TouchEvent.kt
-│   │   └── DeadZone.kt
-│   ├── service/
-│   │   └── TouchBlockerService.kt
-│   ├── ui/
-│   │   ├── MainActivity.kt
-│   │   ├── DetectionActivity.kt
-│   │   ├── AreaManagerActivity.kt
-│   │   ├── SettingsActivity.kt
-│   │   ├── adapter/
-│   │   │   └── DeadZoneAdapter.kt
-│   │   └── views/
-│   │       ├── HeatmapView.kt
-│   │       └── DrawZoneView.kt
-│   └── utils/
-│       ├── PreferencesManager.kt
-│       └── PermissionHelper.kt
-├── res/
-│   ├── layout/
-│   ├── drawable/
-│   ├── values/
-│   └── xml/
-└── AndroidManifest.xml
+./gradlew :app:assembleDebug      # debug build
+./gradlew :app:assembleRelease    # release build
 ```
 
-## License
+The release APK lands in `app/build/outputs/apk/release/app-release.apk`.
 
-This project is created as a custom solution for ghost touch issues on Samsung devices.
+### Signing
 
-## Notes
+`app/build.gradle.kts` reads `keystore.properties` from the repository root when it exists:
 
-- The app requires overlay permission to function
-- Service runs in foreground to maintain touch interception
-- Dead zones are stored in SharedPreferences as JSON
-- Touch detection data is stored in memory only (not persisted)
-- For best results, use with Samsung devices experiencing ghost touch issues
+```properties
+storeFile=release.jks
+storePassword=…
+keyAlias=…
+keyPassword=…
+```
 
+Without that file the release build falls back to the debug key, so CI (and anyone cloning the
+repository) still gets an installable APK. Never commit `keystore.properties` or `release.jks`.
+
+## CI — *Build Android armv8 only*
+
+`.github/workflows/build-android-armv8.yml` runs on every push, pull request and manual dispatch:
+
+1. JDK 17 (Temurin) + Android SDK + Gradle cache.
+2. `./gradlew :app:assembleRelease`, with `ndk.abiFilters = ["arm64-v8a"]` pinning the build to armv8.
+3. The APK is renamed `PhantomShield-v<versionName>-arm64-v8a.apk` and uploaded as a workflow artifact.
+4. Pushing a `v*` tag also attaches that APK to the GitHub release.
+
+## Project layout
+
+```
+app/src/main/java/com/ghosttouch/blocker/
+├── data/        DeadZone, TouchEvent, BlockingMode
+├── receiver/    BootReceiver
+├── service/     TouchBlockerService (overlay + foreground service),
+│                TrustAnchorAccessibilityService, TouchDetectorAccessibilityService
+├── ui/          MainActivityCompose + Jetpack Compose screens
+│                (main, detection, area manager, settings, log viewer)
+└── utils/       PreferencesManager, PermissionHelper, LogManager, AppStateManager
+```
+
+The UI is 100% Jetpack Compose; there are no XML layouts.
+
+## Notes and limitations
+
+- The overlay consumes touches globally in the global modes: while blocking is active, nothing on
+  the screen responds to a blocked finger until the service is paused.
+- Zones are stored as percentages of the screen, so they survive resolution changes but not a
+  rotation into the other orientation (by design, see above).
+- Detection data lives in memory only; export it before leaving the detection screen.
+- Side-loaded app: Play Protect may warn on install. That is expected for a build not distributed
+  through Play.
+
+## Credits
+
+Original project: [mhdzumair/Ghost-Touch-Blocker](https://github.com/mhdzumair/Ghost-Touch-Blocker).

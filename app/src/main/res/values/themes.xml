@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
-    <style name="Theme.GhostTouchBlocker" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.PhantomShield" parent="Theme.Material3.Light.NoActionBar">
         <!-- Primary brand color. -->
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_dark</item>
@@ -14,8 +14,8 @@
         <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
     </style>
 
-    <style name="Theme.GhostTouchBlocker.AppBarOverlay" parent="ThemeOverlay.Material3.Dark.ActionBar" />
+    <style name="Theme.PhantomShield.AppBarOverlay" parent="ThemeOverlay.Material3.Dark.ActionBar" />
 
-    <style name="Theme.GhostTouchBlocker.PopupOverlay" parent="ThemeOverlay.Material3.Light" />
+    <style name="Theme.PhantomShield.PopupOverlay" parent="ThemeOverlay.Material3.Light" />
 </resources>
 

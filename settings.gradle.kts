@@ -13,6 +13,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Ghost Touch Blocker"
+rootProject.name = "PhantomShield"
 include(":app")
 

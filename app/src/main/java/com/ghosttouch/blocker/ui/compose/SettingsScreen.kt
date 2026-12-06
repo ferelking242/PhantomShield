@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.ghosttouch.blocker.BuildConfig
 import com.ghosttouch.blocker.utils.LogManager
 import com.ghosttouch.blocker.utils.PreferencesManager
 
@@ -438,8 +439,8 @@ fun SettingsScreen(
                     
                     Divider()
                     
-                    InfoRow("Version", "1.0.0")
-                    InfoRow("Build", "Debug")
+                    InfoRow("Version", BuildConfig.VERSION_NAME)
+                    InfoRow("Build", BuildConfig.BUILD_TYPE)
                 }
             }
         }

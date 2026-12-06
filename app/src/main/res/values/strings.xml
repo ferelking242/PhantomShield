@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Ghost Touch Blocker</string>
+    <string name="app_name">Phantom Shield</string>
     
     <!-- Main Activity -->
     <string name="service_status">Service Status:</string>
@@ -51,13 +51,13 @@
     <string name="load_profile">Load Profile</string>
     <string name="clear_all_data">Clear All Data</string>
     <string name="about">About</string>
-    <string name="version">Version 1.0</string>
-    <string name="about_text">Ghost Touch Blocker helps protect your device from unwanted touch inputs while preserving S Pen and scrcpy functionality.</string>
+    <string name="version">Version 1.2</string>
+    <string name="about_text">Phantom Shield helps protect your device from unwanted touch inputs while preserving S Pen and scrcpy functionality.</string>
     
     <!-- Notifications -->
-    <string name="notification_channel_name">Touch Blocker Service</string>
+    <string name="notification_channel_name">Phantom Shield Service</string>
     <string name="notification_channel_description">Shows the status of the touch blocker service</string>
-    <string name="notification_title">Ghost Touch Blocker</string>
+    <string name="notification_title">Phantom Shield</string>
     <string name="notification_active">Active - Blocking touches</string>
     <string name="notification_paused">Paused - Not blocking</string>
     <string name="notification_action_enable">Enable</string>
@@ -71,9 +71,9 @@
     <string name="confirm_clear">Are you sure you want to clear all data?</string>
     
     <!-- Accessibility Service -->
-    <string name="accessibility_service_description">Ghost Touch Blocker filters unwanted touch inputs while allowing S Pen and scrcpy to work normally. This service needs to be enabled in Accessibility Settings for the app to function.</string>
+    <string name="accessibility_service_description">Phantom Shield filters unwanted touch inputs while allowing S Pen and scrcpy to work normally. This service needs to be enabled in Accessibility Settings for the app to function.</string>
     <string name="accessibility_permission_required">Accessibility Permission Required</string>
-    <string name="accessibility_permission_message">This app requires Accessibility permission to filter touch events. Please enable Ghost Touch Blocker in Accessibility Settings.</string>
+    <string name="accessibility_permission_message">This app requires Accessibility permission to filter touch events. Please enable Phantom Shield in Accessibility Settings.</string>
     <string name="open_accessibility_settings">Open Accessibility Settings</string>
     
     <!-- Touch Detector Service -->

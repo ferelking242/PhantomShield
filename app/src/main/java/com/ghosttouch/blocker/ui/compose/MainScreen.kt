@@ -101,7 +101,7 @@ fun MainScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ghost Touch Blocker") },
+                title = { Text("Phantom Shield") },
                 actions = {
                     IconButton(onClick = onNavigateToLogs) {
                         Icon(Icons.Default.Article, "View Logs")

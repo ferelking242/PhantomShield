@@ -296,7 +296,7 @@ private fun exportLogs(context: android.content.Context) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Ghost Touch Blocker Logs")
+            putExtra(Intent.EXTRA_SUBJECT, "Phantom Shield Logs")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         

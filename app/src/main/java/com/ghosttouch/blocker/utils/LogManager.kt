@@ -110,7 +110,7 @@ object LogManager {
     
     fun exportLogsAsString(): String {
         return buildString {
-            appendLine("Ghost Touch Blocker - Logs Export")
+            appendLine("Phantom Shield - Logs Export")
             appendLine("Generated: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}")
             appendLine("=" * 80)
             appendLine()

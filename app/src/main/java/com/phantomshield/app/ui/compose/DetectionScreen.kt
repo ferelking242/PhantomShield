@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.phantomshield.app.R
 import com.phantomshield.app.data.BlockingMode
 import com.phantomshield.app.monitor.TouchMonitor
+import com.phantomshield.app.monitor.ZoneAnalyzer
 import com.phantomshield.app.service.TouchBlockerService
 import com.phantomshield.app.ui.compose.components.TouchHeatmap
 import com.phantomshield.app.ui.theme.Amber
@@ -218,7 +219,7 @@ fun DetectionScreen(onStartDetection: () -> Unit) {
                                     android.widget.Toast.LENGTH_SHORT
                                 ).show()
                             } else {
-                                prefs.saveDeadZones(prefs.loadDeadZones() + zones)
+                                prefs.saveDeadZones(ZoneAnalyzer.merge(prefs.loadDeadZones(), zones))
                                 appState.updateState()
                                 android.widget.Toast.makeText(
                                     context, "${zones.size} zone(s) created",
@@ -306,7 +307,7 @@ fun DetectionScreen(onStartDetection: () -> Unit) {
                                 prefs.ghostScoreThreshold * 0.75f
                             )
                             if (zones.isNotEmpty()) {
-                                prefs.saveDeadZones(prefs.loadDeadZones() + zones)
+                                prefs.saveDeadZones(ZoneAnalyzer.merge(prefs.loadDeadZones(), zones))
                             }
                             appState.setBlockingMode(BlockingMode.DYNAMIC_ZONES)
                             appState.setServiceEnabled(true)

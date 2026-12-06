@@ -117,6 +117,33 @@ object ZoneAnalyzer {
         return out
     }
 
+    /** Adds [fresh] to [existing], skipping zones that mostly cover an area already blocked. */
+    fun merge(existing: List<DeadZone>, fresh: List<DeadZone>): List<DeadZone> {
+        if (fresh.isEmpty()) return existing
+        val merged = existing.toMutableList()
+        for (candidate in fresh) {
+            val duplicate = merged.any { zone ->
+                if (zone.orientation != candidate.orientation) return@any false
+                val overlapX = maxOf(
+                    0f,
+                    minOf(zone.rightPercent, candidate.rightPercent) -
+                        maxOf(zone.leftPercent, candidate.leftPercent)
+                )
+                val overlapY = maxOf(
+                    0f,
+                    minOf(zone.bottomPercent, candidate.bottomPercent) -
+                        maxOf(zone.topPercent, candidate.topPercent)
+                )
+                val overlap = overlapX * overlapY
+                val area = (candidate.rightPercent - candidate.leftPercent) *
+                    (candidate.bottomPercent - candidate.topPercent)
+                area > 0f && overlap >= area * 0.6f
+            }
+            if (!duplicate) merged.add(candidate)
+        }
+        return merged
+    }
+
     private fun Cluster.withTouches(samples: List<TouchMonitor.Sample>): Cluster {
         var count = 0
         var max = 0f

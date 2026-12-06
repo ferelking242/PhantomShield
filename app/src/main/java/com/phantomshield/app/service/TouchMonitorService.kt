@@ -181,7 +181,7 @@ class TouchMonitorService : Service() {
 
         var blocked = false
         if (zones.isNotEmpty()) {
-            prefs.saveDeadZones(prefs.loadDeadZones() + zones)
+            prefs.saveDeadZones(com.phantomshield.app.monitor.ZoneAnalyzer.merge(prefs.loadDeadZones(), zones))
             if (prefs.autoBlockAfterAnalysis) {
                 val appState = AppStateManager.getInstance(this)
                 appState.setBlockingMode(BlockingMode.DYNAMIC_ZONES)
@@ -304,11 +304,13 @@ class TouchMonitorService : Service() {
         private val rect = RectF()
         private val stopRect = RectF()
 
+        // The HUD pulses, so a frame is always worth drawing - but 30 fps is plenty and keeps a
+        // long session from heating the phone.
         private val frameCallback = object : Choreographer.FrameCallback {
             override fun doFrame(frameTimeNanos: Long) {
                 if (!attached) return
                 invalidate()
-                Choreographer.getInstance().postFrameCallback(this)
+                Choreographer.getInstance().postFrameCallbackDelayed(this, 33)
             }
         }
 

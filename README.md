@@ -1,29 +1,45 @@
 # Phantom Shield
 
-Phantom Shield blocks **phantom (ghost) touches** on Android phones without breaking the inputs you
-actually want: S Pen stylus strokes and scrcpy / ADB-injected touches keep working.
+Blocks **phantom (ghost) touches** on Android without breaking the inputs you actually want: S Pen
+strokes and scrcpy / ADB-injected touches keep working.
 
-It is aimed at Samsung devices (and any other panel) that register touches nobody made — typically
-after a drop, a bad digitiser, or a failing screen protector. Instead of replacing the digitiser you
-draw the unreliable regions of the screen and Phantom Shield swallows only the touches that land
-there.
+Aimed at phones whose digitiser registers touches nobody made — after a drop, a bad panel, or a
+failing screen protector. Instead of replacing the digitiser, you record where the ghosts appear and
+Phantom Shield swallows the touches that land there.
 
 > Derived from [mhdzumair/Ghost-Touch-Blocker](https://github.com/mhdzumair/Ghost-Touch-Blocker).
-> The application id (`com.ghosttouch.blocker`) is intentionally unchanged so existing installs keep
-> their saved dead zones and settings.
 
-## Features
+## What is new in 2.0
 
-- **Dead zones** — draw rectangular regions that swallow touches, either all touches or finger
-  touches only (so an S Pen can still be used on top of the zone).
-- **Four blocking modes** — global vs. zones-only, and static (block everything) vs. dynamic
-  (finger only, let the stylus through).
-- **Ghost touch detection** — records touches, flags rapid unintended ones, and renders a live
-  heatmap so you can see *where* the panel misbehaves before you draw a zone.
-- **Per-zone orientation** — a zone drawn in portrait does not get applied in landscape, and vice
-  versa.
-- **Foreground service** with notification controls (toggle / stop) and start-on-boot.
-- **In-app log viewer** with export, for diagnosing why a touch was or was not blocked.
+- **New identity** — *Phantom Shield* everywhere, new adaptive icon (shield + interrupted touch
+  line), new package `com.phantomshield.app`.
+- **Modern UI** — dark-first Material 3, gradient hero with a live status ring, bottom navigation,
+  no more stacked "settings list" look.
+- **Detection actually works now.** The old screen only saw touches that landed on the app itself,
+  so a real phantom touch (which happens while another app is in front) was never recorded. A
+  dedicated foreground service now owns a full-screen overlay and records *every* touch, including
+  the ones you never made.
+- **Ghost scoring** — each touch is scored from duration, travel, pressure, contact size, tool type,
+  edge position and repetition; the score drives a NORMAL / SUSPECT / GHOST verdict.
+- **One-tap left edge guard** — the S21-style fault (grey squares and coloured streaks down the left
+  edge, then a press) is covered by a single preset.
+- **Shizuku integration** — grant `WRITE_SECURE_SETTINGS`, enable the accessibility service and
+  inspect the touch devices from a shell-backed helper, without navigating Settings.
+- **Unit tests** for the scoring heuristic, run in CI before the APK is built.
+
+## How detection works
+
+An Android app can only receive touches aimed at its own window. Phantom touches fire while your
+launcher or another app is in front, so no ordinary screen can see them.
+
+`TouchMonitorService` therefore adds a full-screen, touchable overlay and records every `MotionEvent`
+that reaches it — down time, travel, pressure, contact size, tool type, device, position. While a
+session is running **the screen is fully captured**: your own taps are recorded too and nothing
+behind the overlay reacts. That is the trade-off that makes phantom touches observable at all. Start
+a session, put the phone down, and the ghosts land on the recorder instead of your home screen.
+
+When the session ends, every cell touched three times or more becomes a candidate; connected groups
+of cells are merged into rectangles and can be saved as dead zones (or applied immediately).
 
 ## Blocking modes
 
@@ -31,94 +47,89 @@ there.
 | --- | --- | --- |
 | `STATIC_GLOBAL` | Whole screen | Every touch |
 | `STATIC_ZONES` | Defined zones | Every touch inside a zone |
-| `DYNAMIC_GLOBAL` | Whole screen | Finger touches only — stylus and virtual (scrcpy) devices pass through |
-| `DYNAMIC_ZONES` | Defined zones | Finger touches inside a zone — stylus and virtual devices pass through |
+| `DYNAMIC_GLOBAL` | Whole screen | Everything that is not a stylus/eraser or a virtual (scrcpy) device |
+| `DYNAMIC_ZONES` | Defined zones | Same rule, restricted to the zones |
 
-Dynamic modes need an `AccessibilityService` (`TrustAnchorAccessibilityService`) in addition to the
-overlay: the overlay window is what consumes touches, the accessibility service is what makes the
-window a trusted one on Android 12+ and lets the app dismiss the notification shade while blocking
-is active.
+Dynamic modes treat `TOOL_TYPE_UNKNOWN` as a finger: failing panels often report phantom touches
+with no tool type, and those used to slip through. The overlay window consumes the touch; the
+`TrustAnchorAccessibilityService` makes it a trusted window on Android 12+.
+
+## Shizuku (optional)
+
+Install [Shizuku](https://shizuku.rikka.app) and start it from ADB or wireless debugging, then open
+**Settings → Privileged access**. From there Phantom Shield can:
+
+- grant itself `WRITE_SECURE_SETTINGS`,
+- enable `TouchDetectorAccessibilityService` without a trip through system settings,
+- dump the touchscreen devices reported by `dumpsys input`.
+
+Shizuku cannot filter input events — the overlay does that. It only removes the manual setup steps.
 
 ## Requirements
 
-- Android 6.0 (API 23) or newer, arm64 device.
-- `SYSTEM_ALERT_WINDOW` — required, the overlay is what intercepts touches.
-- `POST_NOTIFICATIONS` (Android 13+) — required for the foreground-service notification.
-- Accessibility service — required for the dynamic modes.
+- Android 7.0 (API 24) or newer, arm64 device.
+- `SYSTEM_ALERT_WINDOW` — the overlay is what intercepts touches.
+- `POST_NOTIFICATIONS` (Android 13+) for the foreground-service notification.
+- Accessibility service for the dynamic modes.
 
 ## Install
 
-Grab the APK from the [Releases](https://github.com/ferelking242/PhantomShield/releases) page, or from
-the artifacts of the latest *Build Android armv8 only* workflow run.
+Grab the APK from [Releases](https://github.com/ferelking242/PhantomShield/releases) or from the
+latest *Build Android armv8 only* run.
 
 ```bash
-adb install -r PhantomShield-v1.2-arm64-v8a.apk
+adb install -r PhantomShield-v2.0-arm64-v8a.apk
 ```
 
-The APK is signed with the CI key (see below), so installing it over a build signed with a different
-key requires `adb uninstall com.ghosttouch.blocker` first.
+The package changed in 2.0, so this installs alongside the old `com.ghosttouch.blocker` build.
+Uninstall the old app once you have redrawn your zones. The APK is signed with the CI debug key.
 
 ## Build locally
 
-JDK 17 and the Android SDK (platform 34, build-tools 34.0.0) are required.
+JDK 17 and Android SDK 34 are required.
 
 ```bash
-# point Gradle at your SDK
 echo "sdk.dir=$ANDROID_HOME" > local.properties
-
-./gradlew :app:assembleDebug      # debug build
-./gradlew :app:assembleRelease    # release build
+./gradlew :app:testDebugUnitTest    # ghost scoring tests
+./gradlew :app:assembleRelease      # APK in app/build/outputs/apk/release/
 ```
 
-The release APK lands in `app/build/outputs/apk/release/app-release.apk`.
-
-### Signing
-
-`app/build.gradle.kts` reads `keystore.properties` from the repository root when it exists:
-
-```properties
-storeFile=release.jks
-storePassword=…
-keyAlias=…
-keyPassword=…
-```
-
-Without that file the release build falls back to the debug key, so CI (and anyone cloning the
-repository) still gets an installable APK. Never commit `keystore.properties` or `release.jks`.
+`app/build.gradle.kts` reads `keystore.properties` from the repository root when present and falls
+back to the debug key otherwise, so CI always produces an installable APK.
 
 ## CI — *Build Android armv8 only*
 
-`.github/workflows/build-android-armv8.yml` runs on every push, pull request and manual dispatch:
+`.github/workflows/build-android-armv8.yml` runs on every push, pull request, `v*` tag and manual
+dispatch:
 
-1. JDK 17 (Temurin) + Android SDK + Gradle cache.
-2. `./gradlew :app:assembleRelease`, with `ndk.abiFilters = ["arm64-v8a"]` pinning the build to armv8.
-3. The APK is renamed `PhantomShield-v<versionName>-arm64-v8a.apk` and uploaded as a workflow artifact.
-4. Pushing a `v*` tag also attaches that APK to the GitHub release.
+1. JDK 17 + Android SDK 34 + Gradle cache.
+2. `:app:testDebugUnitTest`.
+3. `:app:assembleRelease` with `ndk.abiFilters = ["arm64-v8a"]`.
+4. APK renamed `PhantomShield-v<versionName>-arm64-v8a.apk`, uploaded as an artifact.
+5. A `v*` tag also attaches that APK to the GitHub release.
 
 ## Project layout
 
 ```
-app/src/main/java/com/ghosttouch/blocker/
+app/src/main/java/com/phantomshield/app/
 ├── data/        DeadZone, TouchEvent, BlockingMode
+├── monitor/     TouchMonitor (state + ghost scoring), HotspotZones
 ├── receiver/    BootReceiver
-├── service/     TouchBlockerService (overlay + foreground service),
+├── service/     TouchBlockerService, TouchMonitorService,
 │                TrustAnchorAccessibilityService, TouchDetectorAccessibilityService
-├── ui/          MainActivityCompose + Jetpack Compose screens
-│                (main, detection, area manager, settings, log viewer)
+├── shizuku/     ShizukuManager
+├── ui/          MainActivityCompose, Compose screens, theme, components
 └── utils/       PreferencesManager, PermissionHelper, LogManager, AppStateManager
 ```
 
-The UI is 100% Jetpack Compose; there are no XML layouts.
+100% Jetpack Compose; no XML layouts.
 
-## Notes and limitations
+## Limitations
 
-- The overlay consumes touches globally in the global modes: while blocking is active, nothing on
-  the screen responds to a blocked finger until the service is paused.
-- Zones are stored as percentages of the screen, so they survive resolution changes but not a
-  rotation into the other orientation (by design, see above).
-- Detection data lives in memory only; export it before leaving the detection screen.
-- Side-loaded app: Play Protect may warn on install. That is expected for a build not distributed
-  through Play.
+- Global modes consume the whole screen: while blocking is active, a blocked finger does nothing.
+- Zones are stored as screen percentages and are per-orientation.
+- A monitor session captures your own touches too — it is a diagnostic, not a daily driver.
+- Side-loaded builds may trigger a Play Protect warning.
 
 ## Credits
 

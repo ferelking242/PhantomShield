@@ -9,9 +9,9 @@
     <color name="white">#FFFFFFFF</color>
     
     <!-- Custom colors -->
-    <color name="primary">#FF2196F3</color>
-    <color name="primary_dark">#FF1976D2</color>
-    <color name="accent">#FF00BCD4</color>
+    <color name="primary">#FF7C5CFF</color>
+    <color name="primary_dark">#FF4B2FD6</color>
+    <color name="accent">#FF22D3EE</color>
     <color name="background">#FFF5F5F5</color>
     <color name="surface">#FFFFFFFF</color>
     <color name="error">#FFB00020</color>
@@ -30,5 +30,6 @@
     <color name="dead_zone_overlay">#80FF0000</color>
     <color name="dead_zone_border">#FFFF0000</color>
     <color name="drawing_zone">#8000BFFF</color>
+    <color name="ink">#FF0B0818</color>
 </resources>
 

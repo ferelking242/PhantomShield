@@ -45,6 +45,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Unit tests (ghost scoring)
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
       - name: Build armv8 release APK
         run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
 

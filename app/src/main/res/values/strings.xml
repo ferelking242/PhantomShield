@@ -83,5 +83,10 @@
     <!-- Trust Anchor Service -->
     <string name="trust_anchor_description">Makes the app a trusted window for touch pass-through on Android 12+. This service does not process any events - it exists solely to grant trust status for dynamic touch blocking modes.</string>
     <string name="trust_anchor_summary">Trust Anchor for Dynamic Touch Modes</string>
+    <string name="monitor_channel_name">Ghost touch monitor</string>
+    <string name="monitor_channel_description">Shown while Phantom Shield records every touch on screen</string>
+    <string name="monitor_notification_title">Recording touches</string>
+    <string name="monitor_notification_text">Phantom Shield is capturing the screen to detect phantom taps</string>
+    <string name="monitor_notification_stop">Stop</string>
 </resources>
 

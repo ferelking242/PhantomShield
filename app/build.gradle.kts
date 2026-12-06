@@ -7,15 +7,15 @@ import java.util.Properties
 import java.io.FileInputStream
 
 android {
-    namespace = "com.ghosttouch.blocker"
+    namespace = "com.phantomshield.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.ghosttouch.blocker"
-        minSdk = 23
+        applicationId = "com.phantomshield.app"
+        minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -83,6 +83,8 @@ dependencies {
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    implementation("dev.rikka.shizuku:api:13.1.0")
+    implementation("dev.rikka.shizuku:provider:13.1.0")
     implementation("com.google.code.gson:gson:2.10.1")
     
     // Jetpack Compose

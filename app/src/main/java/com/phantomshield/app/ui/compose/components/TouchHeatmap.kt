@@ -10,11 +10,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -51,10 +49,9 @@ fun TouchHeatmap(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(28.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF120E24), Color(0xFF0A0714))
+                    listOf(Color(0xFF0C0C12), Color(0xFF08080C))
                 )
             )
     ) {
@@ -92,7 +89,7 @@ fun TouchHeatmap(
             val sweepY = sweep * size.height
             drawRect(
                 brush = Brush.verticalGradient(
-                    listOf(Color.Transparent, Color(0x337C5CFF), Color.Transparent),
+                    listOf(Color.Transparent, Color(0x1AFFFFFF), Color.Transparent),
                     startY = sweepY - size.height * 0.12f,
                     endY = sweepY + size.height * 0.12f
                 ),
@@ -107,13 +104,13 @@ fun TouchHeatmap(
                     (zone.bottomPercent - zone.topPercent) * size.height
                 )
                 drawRoundRect(
-                    color = Color(0xFFFF4D6D).copy(alpha = 0.10f),
+                    color = Color(0xFFE5484D).copy(alpha = 0.08f),
                     topLeft = topLeft,
                     size = zoneSize,
                     cornerRadius = CornerRadius(12f)
                 )
                 drawRoundRect(
-                    color = Color(0xFFFF4D6D),
+                    color = Color(0xFFE5484D),
                     topLeft = topLeft,
                     size = zoneSize,
                     cornerRadius = CornerRadius(12f),
@@ -142,9 +139,9 @@ fun TouchHeatmap(
 }
 
 private fun verdictColor(verdict: TouchMonitor.Verdict): Color = when (verdict) {
-    TouchMonitor.Verdict.GHOST -> Color(0xFFFF4D6D)
-    TouchMonitor.Verdict.SUSPECT -> Color(0xFFFFC24B)
-    TouchMonitor.Verdict.NORMAL -> Color(0xFF38E8B0)
+    TouchMonitor.Verdict.GHOST -> Color(0xFFE5484D)
+    TouchMonitor.Verdict.SUSPECT -> Color(0xFF9A9AA8)
+    TouchMonitor.Verdict.NORMAL -> Color(0xFFEDEDF2)
 }
 
 private fun lerp(a: Color, b: Color, t: Float): Color = Color(

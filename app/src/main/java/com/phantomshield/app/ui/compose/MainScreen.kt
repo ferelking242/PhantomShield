@@ -310,8 +310,8 @@ private fun HeroCard(active: Boolean, enabled: Boolean, onClick: () -> Unit) {
     )
 
     val accent = when {
-        active -> Mint
-        enabled -> MaterialTheme.colorScheme.tertiary
+        active -> MaterialTheme.colorScheme.primary
+        enabled -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.error
     }
     val statusText = when {
@@ -329,14 +329,7 @@ private fun HeroCard(active: Boolean, enabled: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.colorScheme.surface
-                    )
-                )
-            )
+            .background(MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -422,7 +415,7 @@ private fun StatusRing(active: Boolean, alpha: Float) {
             style = Stroke(stroke, cap = StrokeCap.Round)
         )
         drawArc(
-            brush = Brush.sweepGradient(listOf(Indigo, Cyan, Indigo)),
+            brush = Brush.sweepGradient(listOf(Indigo.copy(alpha = 0.15f), Indigo, Indigo.copy(alpha = 0.15f))),
             startAngle = -90f,
             sweepAngle = if (active) 300f else 90f,
             useCenter = false,

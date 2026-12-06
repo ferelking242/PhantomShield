@@ -9,6 +9,20 @@ Phantom Shield swallows the touches that land there.
 
 > Derived from [mhdzumair/Ghost-Touch-Blocker](https://github.com/mhdzumair/Ghost-Touch-Blocker).
 
+## What is new in 2.2
+
+- **Quiet interface.** One accent colour, neutral surfaces, no gradient blocks. The only colour left
+  is the red that marks a ghost touch, so the marks that matter are the only thing that stands out.
+- **The detection page is the map.** No app bar, no dock, no footer: the heatmap runs edge to edge
+  under the status and navigation bars, with a small HUD pill, floating controls and a floating dock
+  that appears only on the other pages.
+- **A real analysis.** Suspicious touches are stamped into a mask, dilated so a broken strip becomes
+  one region, labelled, and scored on four signals: touch strength, number of touches, share of
+  outright ghosts, and **burstiness** (how many landed inside a 3 s window - a fault fires in bursts,
+  a user tapping over ten minutes does not). Each zone is described before you block it:
+  `Edge strip · 4 touches · 92%`.
+- **Floating centred dock** with an animated label for the selected page.
+
 ## What is new in 2.1
 
 - **The session is the screen.** Detection is no longer a screen inside the app: the overlay

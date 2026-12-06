@@ -7,35 +7,42 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PixelFormat
-import android.graphics.Rect
-import android.graphics.drawable.GradientDrawable
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.os.Build
+import android.view.Choreographer
 import android.os.IBinder
-import android.util.TypedValue
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.widget.FrameLayout
-import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import com.phantomshield.app.R
+import com.phantomshield.app.data.BlockingMode
 import com.phantomshield.app.monitor.TouchMonitor
 import com.phantomshield.app.ui.MainActivityCompose
+import com.phantomshield.app.utils.AppStateManager
 import com.phantomshield.app.utils.LogManager
 import com.phantomshield.app.utils.PreferencesManager
 
 /**
- * Records every touch that reaches the screen, including touches the user never made.
+ * Full-screen detection session.
  *
- * An overlay window is the only supported way for a normal app to observe touches aimed at other
- * apps, so while monitoring the screen is fully consumed: nothing behind the overlay reacts. That
- * is what lets a ghost touch be captured at all - start the session, leave the phone alone, and
- * the phantom taps land on this overlay instead of on your launcher.
+ * The overlay covers the entire screen and draws what it sees: a coloured trail for every gesture
+ * and a dot for every touch, so "is it detecting?" is answered by looking at the screen. Nothing is
+ * reserved for a header or a footer - the only chrome is a HUD pill and a stop pill, both painted
+ * on the same surface.
+ *
+ * On stop the session is analysed: suspicious touches are clustered into rectangles, saved as dead
+ * zones and, when the user asked for it, the blocker is started immediately.
  */
 class TouchMonitorService : Service() {
 
@@ -43,29 +50,30 @@ class TouchMonitorService : Service() {
         private const val TAG = "TouchMonitorService"
         const val ACTION_START = "com.phantomshield.app.monitor.START"
         const val ACTION_STOP = "com.phantomshield.app.monitor.STOP"
+        const val ACTION_SESSION_FINISHED = "com.phantomshield.app.monitor.SESSION_FINISHED"
+        const val EXTRA_TOUCHES = "touches"
+        const val EXTRA_GHOSTS = "ghosts"
+        const val EXTRA_ZONES = "zones"
+        const val EXTRA_BLOCKED = "blocked"
 
         private const val CHANNEL_ID = "phantom_shield_monitor"
         private const val NOTIFICATION_ID = 42
+        private const val TRAIL_LIFE_MS = 4000L
 
         fun start(context: Context) {
             val intent = Intent(context, TouchMonitorService::class.java).apply { action = ACTION_START }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+            ContextCompat.startForegroundService(context, intent)
         }
 
         fun stop(context: Context) {
             val intent = Intent(context, TouchMonitorService::class.java).apply { action = ACTION_STOP }
-            context.startService(intent)
+            ContextCompat.startForegroundService(context, intent)
         }
     }
 
     private lateinit var windowManager: WindowManager
     private lateinit var prefs: PreferencesManager
-    private var overlay: FrameLayout? = null
-    private var stopButton: TextView? = null
+    private var overlay: OverlayView? = null
 
     private var downTime = 0L
     private var downXPercent = 0f
@@ -82,24 +90,15 @@ class TouchMonitorService : Service() {
         TouchBlockerService.stop(this)
         TouchMonitor.start()
         addOverlay()
-        LogManager.i(TAG, "Touch monitor started")
+        LogManager.i(TAG, "Detection session started")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startForegroundCompat()
         if (intent?.action == ACTION_STOP) {
-            stopSelf()
+            finishAndAnalyze()
             return START_NOT_STICKY
         }
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            buildNotification(),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            } else {
-                0
-            }
-        )
         return START_STICKY
     }
 
@@ -116,76 +115,24 @@ class TouchMonitorService : Service() {
             }
         }
         overlay = null
-        stopButton = null
-        LogManager.i(TAG, "Touch monitor stopped - ${TouchMonitor.state.value.total} touches recorded")
+        LogManager.i(TAG, "Detection stopped - ${TouchMonitor.state.value.total} touches")
     }
 
-    private fun screenSize(): Pair<Int, Int> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val bounds = windowManager.currentWindowMetrics.bounds
-            bounds.width() to bounds.height()
-        } else {
-            val dm = resources.displayMetrics
-            dm.widthPixels to dm.heightPixels
-        }
+    private fun startForegroundCompat() {
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            buildNotification(),
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            } else {
+                0
+            }
+        )
     }
-
-    private fun dp(value: Int): Int = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics
-    ).toInt()
 
     private fun addOverlay() {
-        val root = object : FrameLayout(this) {
-            override fun onTouchEvent(event: MotionEvent): Boolean {
-                handleTouch(event)
-                return true
-            }
-        }
-        root.setBackgroundColor(Color.argb(10, 124, 92, 255))
-
-        // Top banner: explains that touches are captured, and does not consume touches itself.
-        val banner = TextView(this).apply {
-            text = "◉  Monitoring touches - open another app and leave the phone idle"
-            setTextColor(Color.WHITE)
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(24).toFloat()
-                setColor(Color.argb(230, 20, 15, 40))
-                setStroke(dp(1), Color.argb(180, 124, 92, 255))
-            }
-        }
-        root.addView(
-            banner,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            ).apply { topMargin = dp(56) }
-        )
-
-        val stop = TextView(this).apply {
-            text = "STOP"
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setPadding(dp(28), dp(14), dp(28), dp(14))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(28).toFloat()
-                setColor(Color.argb(240, 255, 77, 109))
-            }
-        }
-        root.addView(
-            stop,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            ).apply { bottomMargin = dp(48) }
-        )
-        stopButton = stop
-
+        val view = OverlayView(this)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -197,16 +144,18 @@ class TouchMonitorService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             title = "PhantomShieldMonitor"
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
 
         try {
-            windowManager.addView(root, params)
-            overlay = root
+            windowManager.addView(view, params)
+            overlay = view
         } catch (e: Exception) {
             LogManager.e(TAG, "Cannot add monitor overlay - overlay permission missing?", e)
             android.widget.Toast.makeText(
                 this,
-                "Overlay permission is required to record touches",
+                getString(R.string.monitor_need_overlay),
                 android.widget.Toast.LENGTH_LONG
             ).show()
             stopSelf()
@@ -221,75 +170,54 @@ class TouchMonitorService : Service() {
             WindowManager.LayoutParams.TYPE_PHONE
         }
 
-    private fun handleTouch(event: MotionEvent) {
-        val index = event.actionIndex.coerceIn(0, event.pointerCount - 1)
-        val x = event.getX(index)
-        val y = event.getY(index)
+    /** Stops the session, deduces zones, saves them and optionally starts the blocker. */
+    private fun finishAndAnalyze() {
+        val state = TouchMonitor.state.value
+        val zones = if (state.total > 0) {
+            TouchMonitor.analyze(resources.configuration.orientation, prefs.ghostScoreThreshold * 0.75f)
+        } else {
+            emptyList()
+        }
 
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                downTime = event.eventTime
-                moveCount = 0
-                maxPointers = event.pointerCount
-                val (w, h) = screenSize()
-                if (w > 0 && h > 0) {
-                    downXPercent = (x / w).coerceIn(0f, 1f)
-                    downYPercent = (y / h).coerceIn(0f, 1f)
-                }
-            }
-            MotionEvent.ACTION_POINTER_DOWN -> {
-                maxPointers = maxOf(maxPointers, event.pointerCount)
-            }
-            MotionEvent.ACTION_MOVE -> {
-                moveCount++
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (event.actionMasked == MotionEvent.ACTION_UP && isOnStopButton(x, y)) {
-                    stopSelf()
-                    return
-                }
-                val (w, h) = screenSize()
-                if (w <= 0 || h <= 0) return
-
-                val deviceId = event.deviceId
-                val deviceName = try {
-                    InputDevice.getDevice(deviceId)?.name
-                } catch (e: Exception) {
-                    null
-                }
-                val sample = TouchMonitor.record(
-                    xPercent = (x / w).coerceIn(0f, 1f),
-                    yPercent = (y / h).coerceIn(0f, 1f),
-                    toolType = event.getToolType(index),
-                    deviceId = deviceId,
-                    deviceName = deviceName,
-                    pressure = event.getPressure(index),
-                    size = event.getSize(index),
-                    durationMs = (event.eventTime - downTime).coerceAtLeast(0L),
-                    moveCount = moveCount,
-                    pointerCount = maxPointers,
-                    threshold = prefs.ghostScoreThreshold,
-                    startXPercent = downXPercent,
-                    startYPercent = downYPercent
-                )
-                LogManager.d(
-                    TAG,
-                    "touch ${sample.toolLabel} at ${(sample.xPercent * 100).toInt()}%,${(sample.yPercent * 100).toInt()} " +
-                        "dur=${sample.durationMs}ms score=${"%.2f".format(sample.score)} -> ${sample.verdict}"
-                )
-                downTime = 0L
-                moveCount = 0
-                maxPointers = 0
+        var blocked = false
+        if (zones.isNotEmpty()) {
+            prefs.saveDeadZones(prefs.loadDeadZones() + zones)
+            if (prefs.autoBlockAfterAnalysis) {
+                val appState = AppStateManager.getInstance(this)
+                appState.setBlockingMode(BlockingMode.DYNAMIC_ZONES)
+                appState.setServiceEnabled(true)
+                appState.updateState()
+                // Still a foreground service here, so starting another one is allowed.
+                TouchBlockerService.start(this)
+                blocked = true
             }
         }
+
+        sendBroadcast(
+            Intent(ACTION_SESSION_FINISHED).apply {
+                setPackage(packageName)
+                putExtra(EXTRA_TOUCHES, state.total)
+                putExtra(EXTRA_GHOSTS, state.ghosts)
+                putExtra(EXTRA_ZONES, zones.size)
+                putExtra(EXTRA_BLOCKED, blocked)
+            }
+        )
+        LogManager.i(
+            TAG,
+            "Session analysed: ${state.total} touches, ${state.ghosts} ghosts, " +
+                "${zones.size} zones, blocked=$blocked"
+        )
+        stopSelf()
     }
 
-    private fun isOnStopButton(x: Float, y: Float): Boolean {
-        val button = stopButton ?: return false
-        val rect = Rect()
-        if (!button.getGlobalVisibleRect(rect)) return false
-        return rect.contains(x.toInt(), y.toInt())
-    }
+    private fun screenSize(): Pair<Int, Int> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = windowManager.currentWindowMetrics.bounds
+            bounds.width() to bounds.height()
+        } else {
+            val metrics = resources.displayMetrics
+            metrics.widthPixels to metrics.heightPixels
+        }
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -326,4 +254,269 @@ class TouchMonitorService : Service() {
             )
         )
         .build()
+
+    // -----------------------------------------------------------------------------------------
+    // The overlay surface
+    // -----------------------------------------------------------------------------------------
+
+    private class TrailPoint(val x: Float, val y: Float)
+
+    private class Trail {
+        val points = ArrayList<TrailPoint>()
+        var bornAt = SystemClock.uptimeMillis()
+        var verdict: TouchMonitor.Verdict? = null
+    }
+
+    private inner class OverlayView(context: Context) : View(context) {
+
+        private val trails = ArrayList<Trail>()
+        private var current: Trail? = null
+        private var attached = true
+        private val startedAt = SystemClock.uptimeMillis()
+
+        private val ghostColor = Color.parseColor("#FF4D6D")
+        private val suspectColor = Color.parseColor("#FFC24B")
+        private val normalColor = Color.parseColor("#38E8B0")
+        private val accent = Color.parseColor("#7C5CFF")
+
+        private val trailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(5f)
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(1.2f)
+        }
+        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = sp(12f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = sp(13f)
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        }
+        private val rect = RectF()
+        private val stopRect = RectF()
+
+        private val frameCallback = object : Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                if (!attached) return
+                invalidate()
+                Choreographer.getInstance().postFrameCallback(this)
+            }
+        }
+
+        init {
+            setBackgroundColor(Color.argb(10, 8, 6, 20))
+            Choreographer.getInstance().postFrameCallback(frameCallback)
+        }
+
+        private fun dp(value: Float): Float = value * resources.displayMetrics.density
+        private fun sp(value: Float): Float = value * resources.displayMetrics.scaledDensity
+
+        override fun onDetachedFromWindow() {
+            attached = false
+            Choreographer.getInstance().removeFrameCallback(frameCallback)
+            super.onDetachedFromWindow()
+        }
+
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            TouchMonitor.noteRawEvent()
+            val index = event.actionIndex.coerceIn(0, event.pointerCount - 1)
+            val x = event.getX(index)
+            val y = event.getY(index)
+
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    if (stopRect.contains(x, y)) {
+                        performClick()
+                        finishAndAnalyze()
+                        return true
+                    }
+                    downTime = event.eventTime
+                    moveCount = 0
+                    maxPointers = event.pointerCount
+                    val (w, h) = screenSize()
+                    if (w > 0 && h > 0) {
+                        downXPercent = (x / w).coerceIn(0f, 1f)
+                        downYPercent = (y / h).coerceIn(0f, 1f)
+                    }
+                    val trail = Trail()
+                    trail.points.add(TrailPoint(x, y))
+                    current = trail
+                    trails.add(trail)
+                }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    maxPointers = maxOf(maxPointers, event.pointerCount)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    moveCount++
+                    val trail = current ?: return true
+                    if (trail.points.size < 400) trail.points.add(TrailPoint(x, y))
+                    else trail.points[trail.points.size - 1] = TrailPoint(x, y)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val trail = current
+                    current = null
+                    val (w, h) = screenSize()
+                    if (trail == null || w <= 0 || h <= 0) return true
+                    trail.points.add(TrailPoint(x, y))
+
+                    val deviceId = event.deviceId
+                    val deviceName = try {
+                        InputDevice.getDevice(deviceId)?.name
+                    } catch (e: Exception) {
+                        null
+                    }
+                    val sample = TouchMonitor.record(
+                        xPercent = (x / w).coerceIn(0f, 1f),
+                        yPercent = (y / h).coerceIn(0f, 1f),
+                        toolType = event.getToolType(index),
+                        deviceId = deviceId,
+                        deviceName = deviceName,
+                        pressure = event.getPressure(index),
+                        size = event.getSize(index),
+                        durationMs = (event.eventTime - downTime).coerceAtLeast(0L),
+                        moveCount = moveCount,
+                        pointerCount = maxPointers,
+                        threshold = prefs.ghostScoreThreshold,
+                        startXPercent = downXPercent,
+                        startYPercent = downYPercent
+                    )
+                    trail.verdict = sample.verdict
+                    trail.bornAt = SystemClock.uptimeMillis()
+                    downTime = 0L
+                    moveCount = 0
+                    maxPointers = 0
+                    LogManager.d(
+                        TAG,
+                        "touch ${sample.toolLabel} ${(sample.xPercent * 100).toInt()}%," +
+                            "${(sample.yPercent * 100).toInt()} score=${"%.2f".format(sample.score)} " +
+                            "-> ${sample.verdict}"
+                    )
+                }
+            }
+            return true
+        }
+
+        override fun performClick(): Boolean {
+            super.performClick()
+            return true
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val now = SystemClock.uptimeMillis()
+            trails.removeAll { it.verdict != null && now - it.bornAt > TRAIL_LIFE_MS }
+
+            for (trail in trails) {
+                val verdict = trail.verdict
+                val alpha = if (verdict == null) {
+                    255
+                } else {
+                    val age = now - trail.bornAt
+                    ((1f - age / TRAIL_LIFE_MS.toFloat()).coerceIn(0f, 1f) * 255).toInt()
+                }
+                trailPaint.color = when (verdict) {
+                    TouchMonitor.Verdict.GHOST -> ghostColor
+                    TouchMonitor.Verdict.SUSPECT -> suspectColor
+                    TouchMonitor.Verdict.NORMAL -> normalColor
+                    null -> accent
+                }
+                trailPaint.alpha = alpha
+                trailPaint.strokeWidth = dp(5f)
+
+                if (trail.points.size == 1) {
+                    val p = trail.points[0]
+                    dotPaint.color = trailPaint.color
+                    dotPaint.alpha = alpha
+                    canvas.drawCircle(p.x, p.y, dp(9f), dotPaint)
+                    dotPaint.color = Color.WHITE
+                    canvas.drawCircle(p.x, p.y, dp(4f), dotPaint)
+                } else {
+                    var previous = trail.points[0]
+                    for (i in 1 until trail.points.size) {
+                        val point = trail.points[i]
+                        canvas.drawLine(previous.x, previous.y, point.x, point.y, trailPaint)
+                        previous = point
+                    }
+                    val head = trail.points[trail.points.size - 1]
+                    dotPaint.color = trailPaint.color
+                    dotPaint.alpha = alpha
+                    canvas.drawCircle(head.x, head.y, dp(7f), dotPaint)
+                }
+            }
+
+            drawHud(canvas, now)
+        }
+
+        private fun drawHud(canvas: Canvas, now: Long) {
+            val state = TouchMonitor.state.value
+            val elapsed = (now - startedAt) / 1000
+
+            val left = dp(14f)
+            val top = dp(52f)
+            val hudWidth = dp(232f)
+            val hudHeight = dp(78f)
+            rect.set(left, top, left + hudWidth, top + hudHeight)
+
+            pillPaint.color = Color.argb(225, 12, 9, 26)
+            canvas.drawRoundRect(rect, dp(18f), dp(18f), pillPaint)
+            borderPaint.color = Color.argb(140, 124, 92, 255)
+            canvas.drawRoundRect(rect, dp(18f), dp(18f), borderPaint)
+
+            val pulse = 0.55f + 0.45f * kotlin.math.sin(now / 320.0).toFloat()
+            dotPaint.color = Color.argb((255 * pulse).toInt(), 255, 77, 109)
+            canvas.drawCircle(left + dp(18f), top + dp(19f), dp(5f), dotPaint)
+
+            canvas.drawText(
+                "REC  %d:%02d".format(elapsed / 60, elapsed % 60),
+                left + dp(32f), top + dp(24f), titlePaint
+            )
+            textPaint.color = Color.parseColor("#C9C2E8")
+            canvas.drawText(
+                "touches ${state.total}   ghosts ${state.ghosts}   suspect ${state.suspects}",
+                left + dp(16f), top + dp(46f), textPaint
+            )
+            textPaint.color = if (TouchMonitor.rawEvents > 0) normalColor else suspectColor
+            canvas.drawText(
+                "events ${TouchMonitor.rawEvents}   " +
+                    if (TouchMonitor.rawEvents > 0) "overlay receiving" else "waiting for touch",
+                left + dp(16f), top + dp(64f), textPaint
+            )
+
+            val stopWidth = dp(214f)
+            val stopHeight = dp(56f)
+            val stopLeft = (width - stopWidth) / 2f
+            val stopTop = height - stopHeight - dp(46f)
+            stopRect.set(stopLeft, stopTop, stopLeft + stopWidth, stopTop + stopHeight)
+            pillPaint.color = Color.argb(240, 255, 77, 109)
+            canvas.drawRoundRect(stopRect, dp(28f), dp(28f), pillPaint)
+
+            val label = "STOP  &  ANALYSE"
+            val textWidth = titlePaint.measureText(label)
+            canvas.drawText(
+                label,
+                stopRect.centerX() - textWidth / 2f,
+                stopRect.centerY() + dp(5f),
+                titlePaint
+            )
+
+            if (elapsed < 7) {
+                val hintAlpha = ((1f - elapsed / 7f).coerceIn(0f, 1f) * 255).toInt()
+                textPaint.color = Color.argb(hintAlpha, 255, 255, 255)
+                textPaint.textSize = sp(11.5f)
+                val hint = "Every touch is drawn here - leave the phone idle to catch ghosts"
+                val hintWidth = textPaint.measureText(hint)
+                canvas.drawText(hint, (width - hintWidth) / 2f, stopRect.top - dp(22f), textPaint)
+                textPaint.textSize = sp(12f)
+            }
+        }
+    }
 }

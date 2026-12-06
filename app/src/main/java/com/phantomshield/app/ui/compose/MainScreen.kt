@@ -1,5 +1,6 @@
 package com.phantomshield.app.ui.compose
 
+import com.phantomshield.app.R
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,7 +60,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -156,7 +160,7 @@ fun MainScreen(
                 },
                 actions = {
                     IconButton(onClick = onNavigateToLogs) {
-                        Icon(Icons.Default.Article, "View logs")
+                        Icon(painterResource(R.drawable.ic_file_text), "View logs")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -242,13 +246,13 @@ fun MainScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ActionTile(
                     modifier = Modifier.weight(1f),
-                    icon = Icons.Default.TouchApp,
+                    icon = painterResource(R.drawable.ic_ghost),
                     title = "Detect ghosts",
-                    subtitle = "Record real touches"
+                    subtitle = "Full-screen session"
                 ) { onNavigateToDetection() }
                 ActionTile(
                     modifier = Modifier.weight(1f),
-                    icon = Icons.Default.GridOn,
+                    icon = painterResource(R.drawable.ic_grid),
                     title = "Dead zones",
                     subtitle = "${appState.deadZoneCount} defined"
                 ) { onNavigateToAreaManager() }
@@ -256,7 +260,7 @@ fun MainScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ActionTile(
                     modifier = Modifier.weight(1f),
-                    icon = Icons.Default.CropFree,
+                    icon = painterResource(R.drawable.ic_crop),
                     title = "Left edge guard",
                     subtitle = "One tap preset"
                 ) {
@@ -264,7 +268,7 @@ fun MainScreen(
                 }
                 ActionTile(
                     modifier = Modifier.weight(1f),
-                    icon = Icons.Default.Settings,
+                    icon = painterResource(R.drawable.ic_settings),
                     title = "Settings",
                     subtitle = "Shizuku & tuning"
                 ) { onNavigateToSettings() }
@@ -372,7 +376,7 @@ private fun HeroCard(active: Boolean, enabled: Boolean, onClick: () -> Unit) {
                 )
             ) {
                 Icon(
-                    if (enabled) Icons.Default.Stop else Icons.Default.PlayArrow,
+                    if (enabled) painterResource(R.drawable.ic_stop) else painterResource(R.drawable.ic_play),
                     contentDescription = null
                 )
                 Spacer(Modifier.width(8.dp))
@@ -461,16 +465,28 @@ private fun StatTile(
 @Composable
 private fun ActionTile(
     modifier: Modifier = Modifier,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: androidx.compose.ui.graphics.painter.Painter,
     title: String,
     subtitle: String,
     onClick: () -> Unit
 ) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        if (pressed) 0.96f else 1f,
+        androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 600f),
+        label = "tileScale"
+    )
+
     Card(
-        modifier = modifier,
+        modifier = modifier.scale(scale),
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        interactionSource = interaction,
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (pressed) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surface
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
@@ -498,7 +514,7 @@ private fun PermissionBanner(text: String, action: String, onClick: () -> Unit) 
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                Icons.Default.Warning,
+                painterResource(R.drawable.ic_alert_triangle),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onErrorContainer
             )

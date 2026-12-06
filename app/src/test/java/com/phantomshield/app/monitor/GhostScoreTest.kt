@@ -30,19 +30,20 @@ class GhostScoreTest {
 
     @Test
     fun `normal finger drag is not a ghost`() {
-        val s = score()
-        assertEquals(TouchMonitor.Verdict.NORMAL, TouchMonitor.verdictFor(s, threshold))
+        assertEquals(TouchMonitor.Verdict.NORMAL, TouchMonitor.verdictFor(score(), threshold))
+    }
+
+    @Test
+    fun `quick deliberate finger tap stays suspect at worst`() {
+        val s = score(pressure = 0.4f, size = 0.12f, durationMs = 40L, moveCount = 0, cellHits = 5)
+        assertEquals(TouchMonitor.Verdict.SUSPECT, TouchMonitor.verdictFor(s, threshold))
     }
 
     @Test
     fun `instant tap with no pressure and no size on the left edge is a ghost`() {
         val s = score(
-            pressure = 0f,
-            size = 0f,
-            durationMs = 12L,
-            moveCount = 0,
-            xPercent = 0.04f,
-            cellHits = 3
+            pressure = 0f, size = 0f, durationMs = 12L, moveCount = 0,
+            xPercent = 0.04f, cellHits = 3
         )
         assertEquals(TouchMonitor.Verdict.GHOST, TouchMonitor.verdictFor(s, threshold))
     }
@@ -50,13 +51,8 @@ class GhostScoreTest {
     @Test
     fun `unknown tool type is treated as suspicious`() {
         val s = score(
-            toolType = MotionEvent.TOOL_TYPE_UNKNOWN,
-            pressure = 0f,
-            size = 0f,
-            durationMs = 15L,
-            moveCount = 0,
-            xPercent = 0.05f,
-            cellHits = 4
+            toolType = MotionEvent.TOOL_TYPE_UNKNOWN, pressure = 0f, size = 0f,
+            durationMs = 15L, moveCount = 0, xPercent = 0.05f, cellHits = 4
         )
         assertTrue(s >= threshold)
     }
@@ -64,14 +60,8 @@ class GhostScoreTest {
     @Test
     fun `virtual device from scrcpy never scores as ghost`() {
         val s = score(
-            pressure = 0f,
-            size = 0f,
-            durationMs = 10L,
-            moveCount = 0,
-            xPercent = 0.05f,
-            cellHits = 8,
-            deviceId = -1,
-            deviceName = "scrcpy"
+            pressure = 0f, size = 0f, durationMs = 10L, moveCount = 0,
+            xPercent = 0.05f, cellHits = 8, deviceId = -1, deviceName = "scrcpy"
         )
         assertEquals(TouchMonitor.Verdict.NORMAL, TouchMonitor.verdictFor(s, threshold))
     }
@@ -79,20 +69,14 @@ class GhostScoreTest {
     @Test
     fun `long fast streak down the panel is flagged`() {
         val s = score(
-            pressure = 1f,
-            size = 0f,
-            durationMs = 120L,
-            moveCount = 30,
-            xPercent = 0.1f,
-            yPercent = 0.9f,
-            startXPercent = 0.1f,
-            startYPercent = 0.1f
+            pressure = 1f, size = 0f, durationMs = 120L, moveCount = 30,
+            xPercent = 0.1f, yPercent = 0.9f, startXPercent = 0.1f, startYPercent = 0.1f
         )
-        assertTrue("score was $s", s >= 0.6f * 0.6f)
+        assertTrue("score was $s", s >= 0.36f)
     }
 
     @Test
-    fun `repeated taps in the same cell escalate`() {
+    fun `repeated dead taps in the same cell escalate`() {
         val first = score(pressure = 0f, size = 0f, durationMs = 20L, moveCount = 0, cellHits = 0)
         val fourth = score(pressure = 0f, size = 0f, durationMs = 20L, moveCount = 0, cellHits = 4)
         assertTrue(fourth > first)

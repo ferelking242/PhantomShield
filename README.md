@@ -9,23 +9,36 @@ Phantom Shield swallows the touches that land there.
 
 > Derived from [mhdzumair/Ghost-Touch-Blocker](https://github.com/mhdzumair/Ghost-Touch-Blocker).
 
+## What is new in 2.1
+
+- **The session is the screen.** Detection is no longer a screen inside the app: the overlay
+  covers the whole display, edge to edge, with no header and no footer. Every gesture is drawn as a
+  coloured trail and every touch as a dot, so "is it detecting?" is answered by looking at the
+  screen. The only chrome is a HUD pill and a stop pill, painted on the same surface.
+- **One tap from anywhere.** The *Detect ghosts* quick action starts a session immediately (it used
+  to just open a screen - that is why nothing was ever recorded), and a **Quick Settings tile** does
+  the same from the notification shade.
+- **Detect, analyse, block.** Stopping a session clusters the suspicious touches, saves them as dead
+  zones and - with auto-block on, the default - starts the blocker right away.
+- **Fewer false positives.** A touch that carries every sign of a real finger (tool type, pressure,
+  contact area) is capped at SUSPECT, a zone needs at least two suspicious touches, and the zone
+  builder drops clusters that are either noise or most of the screen.
+- **New icon set and motion**: the whole UI now uses the same hand-picked line/filled icon set as
+  [watchtower](https://github.com/ferelking242/watchtower) instead of Material icons, plus animated
+  tab transitions, springy tiles, a pulsing record button and a live scanline on the heatmap.
+
 ## What is new in 2.0
 
-- **New identity** — *Phantom Shield* everywhere, new adaptive icon (shield + interrupted touch
+- **New identity** - *Phantom Shield* everywhere, new adaptive icon (shield + interrupted touch
   line), new package `com.phantomshield.app`.
-- **Modern UI** — dark-first Material 3, gradient hero with a live status ring, bottom navigation,
-  no more stacked "settings list" look.
-- **Detection actually works now.** The old screen only saw touches that landed on the app itself,
-  so a real phantom touch (which happens while another app is in front) was never recorded. A
-  dedicated foreground service now owns a full-screen overlay and records *every* touch, including
-  the ones you never made.
-- **Ghost scoring** — each touch is scored from duration, travel, pressure, contact size, tool type,
+- **Modern UI** - dark-first Material 3, gradient hero with a live status ring, bottom navigation.
+- **Ghost scoring** - each touch is scored from duration, travel, pressure, contact size, tool type,
   edge position and repetition; the score drives a NORMAL / SUSPECT / GHOST verdict.
-- **One-tap left edge guard** — the S21-style fault (grey squares and coloured streaks down the left
-  edge, then a press) is covered by a single preset.
-- **Shizuku integration** — grant `WRITE_SECURE_SETTINGS`, enable the accessibility service and
-  inspect the touch devices from a shell-backed helper, without navigating Settings.
-- **Unit tests** for the scoring heuristic, run in CI before the APK is built.
+- **One-tap left edge guard** for the S21-style fault (grey squares and coloured streaks down the
+  left edge, then a press).
+- **Shizuku integration** - grant `WRITE_SECURE_SETTINGS`, enable the accessibility service and
+  inspect the touch devices from a shell-backed helper.
+- **Unit tests** for the scoring and the zone builder, run in CI before the APK is built.
 
 ## How detection works
 

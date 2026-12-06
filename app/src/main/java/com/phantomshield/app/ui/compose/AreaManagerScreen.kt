@@ -1,5 +1,6 @@
 package com.phantomshield.app.ui.compose
 
+import com.phantomshield.app.R
 import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.phantomshield.app.data.DeadZone
@@ -98,10 +100,10 @@ fun AreaManagerScreen() {
                             }
                             Row {
                                 IconButton(onClick = { showClearDialog = true }) {
-                                    Icon(Icons.Default.Delete, "Clear All")
+                                    Icon(painterResource(R.drawable.ic_trash), "Clear All")
                                 }
                                 IconButton(onClick = { showBottomSheet = false }) {
-                                    Icon(Icons.Default.ExpandMore, "Collapse")
+                                    Icon(painterResource(R.drawable.ic_chevron_down), "Collapse")
                                 }
                             }
                         }
@@ -151,7 +153,7 @@ fun AreaManagerScreen() {
                     .align(Alignment.BottomEnd)
                     .padding(16.dp)
             ) {
-                Icon(Icons.Default.ExpandLess, "Expand zone list")
+                Icon(painterResource(R.drawable.ic_chevron_up), "Expand zone list")
             }
         }
         
@@ -173,7 +175,7 @@ fun AreaManagerScreen() {
                     .padding(bottom = if (showBottomSheet) 300.dp else 80.dp)
             ) {
                 Icon(
-                    if (isDrawingMode) Icons.Default.Close else Icons.Default.Add,
+                    if (isDrawingMode) painterResource(R.drawable.ic_close) else painterResource(R.drawable.ic_plus),
                     if (isDrawingMode) "Cancel drawing" else "Draw zone"
                 )
             }
@@ -437,18 +439,18 @@ private fun DeadZoneItem(
             
             Row {
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, "Edit zone")
+                    Icon(painterResource(R.drawable.ic_edit), "Edit zone")
                 }
                 IconButton(onClick = onToggleBlockAll) {
                     Icon(
-                        if (zone.blockAll) Icons.Default.Block else Icons.Default.TouchApp,
+                        if (zone.blockAll) painterResource(R.drawable.ic_block) else painterResource(R.drawable.ic_ghost),
                         "Toggle block mode",
                         tint = if (zone.blockAll) MaterialTheme.colorScheme.error 
                                else MaterialTheme.colorScheme.primary
                     )
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, "Delete zone")
+                    Icon(painterResource(R.drawable.ic_trash), "Delete zone")
                 }
             }
         }

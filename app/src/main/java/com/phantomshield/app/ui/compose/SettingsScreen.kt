@@ -1,5 +1,6 @@
 package com.phantomshield.app.ui.compose
 
+import com.phantomshield.app.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -513,7 +515,7 @@ private fun ShizukuSection() {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Default.Security,
+                    painterResource(R.drawable.ic_shield),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary
                 )

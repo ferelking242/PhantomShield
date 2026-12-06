@@ -1,5 +1,6 @@
 package com.phantomshield.app.ui.compose
 
+import com.phantomshield.app.R
 import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,6 +11,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -56,13 +58,13 @@ fun LogViewerScreen(
                 title = { Text("Logs") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, "Back")
+                        Icon(painterResource(R.drawable.ic_arrow_left), "Back")
                     }
                 },
                 actions = {
                     IconButton(onClick = { showFilterDialog = true }) {
                         Icon(
-                            Icons.Default.FilterList,
+                            painterResource(R.drawable.ic_filter),
                             "Filter",
                             tint = if (filterLevel != null || filterTag.isNotEmpty()) {
                                 MaterialTheme.colorScheme.primary
@@ -73,7 +75,7 @@ fun LogViewerScreen(
                     }
                     IconButton(onClick = { autoScroll = !autoScroll }) {
                         Icon(
-                            if (autoScroll) Icons.Default.VerticalAlignBottom else Icons.Default.Lock,
+                            if (autoScroll) painterResource(R.drawable.ic_arrow_down) else painterResource(R.drawable.ic_lock),
                             if (autoScroll) "Auto-scroll" else "Locked",
                             tint = if (autoScroll) {
                                 MaterialTheme.colorScheme.primary
@@ -85,12 +87,12 @@ fun LogViewerScreen(
                     IconButton(onClick = {
                         LogManager.clear()
                     }) {
-                        Icon(Icons.Default.Delete, "Clear")
+                        Icon(painterResource(R.drawable.ic_trash), "Clear")
                     }
                     IconButton(onClick = {
                         exportLogs(context)
                     }) {
-                        Icon(Icons.Default.Share, "Export")
+                        Icon(painterResource(R.drawable.ic_share), "Export")
                     }
                 }
             )

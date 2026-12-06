@@ -1,6 +1,8 @@
 package com.phantomshield.app.monitor
 
+import android.content.res.Configuration
 import android.view.MotionEvent
+import com.phantomshield.app.data.DeadZone
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,6 +72,19 @@ object TouchMonitor {
 
     val isRunning: Boolean get() = _state.value.running
 
+    /**
+     * Every raw MotionEvent the overlay saw, including moves. Lives outside the StateFlow on
+     * purpose: it is read by the overlay HUD and by the diagnostics card to tell "the overlay is
+     * not receiving anything" apart from "the scoring found nothing".
+     */
+    @Volatile
+    var rawEvents: Long = 0L
+        private set
+
+    fun noteRawEvent() {
+        rawEvents++
+    }
+
     private const val MAX_KEPT_SAMPLES = 500
     private var nextId = 1L
 
@@ -91,12 +106,12 @@ object TouchMonitor {
         var s = 0f
 
         // A tap with no travel that ends almost immediately is the classic phantom signature.
-        if (durationMs <= 60L && moveCount == 0) s += 0.35f
-        if (durationMs <= 20L) s += 0.1f
+        if (durationMs <= 60L && moveCount == 0) s += 0.3f
+        if (durationMs <= 20L) s += 0.05f
 
         // Real fingers report pressure and a contact size; a dead digitiser region usually does not.
         if (pressure == 0f) s += 0.2f
-        if (size == 0f) s += 0.15f
+        if (size == 0f) s += 0.1f
 
         // toolType 0 is TOOL_TYPE_UNKNOWN.
         if (toolType == MotionEvent.TOOL_TYPE_UNKNOWN) s += 0.25f
@@ -121,6 +136,13 @@ object TouchMonitor {
             deviceName?.contains("scrcpy", true) == true
         if (virtual) s *= 0.2f
 
+        // A touch that carries every sign of a real finger - a tool type, a pressure reading and a
+        // contact area - is never allowed past SUSPECT. Without this cap, quick deliberate taps on
+        // a healthy panel score like phantom taps and get blocked.
+        val looksHuman = toolType != MotionEvent.TOOL_TYPE_UNKNOWN &&
+            pressure > 0.05f && pressure < 0.98f && size > 0f
+        if (looksHuman) s = minOf(s, 0.5f)
+
         return s.coerceIn(0f, 1f)
     }
 
@@ -132,6 +154,7 @@ object TouchMonitor {
 
     fun start() {
         nextId = 1L
+        rawEvents = 0L
         _state.value = State(running = true, startedAt = System.currentTimeMillis())
     }
 
@@ -222,6 +245,12 @@ object TouchMonitor {
     }
 
     fun ghostSamples(): List<Sample> = _state.value.samples.filter { it.verdict == Verdict.GHOST }
+
+    /** Zones deduced from the suspicious touches of this session. */
+    fun analyze(
+        orientation: Int = Configuration.ORIENTATION_PORTRAIT,
+        minScore: Float = 0.45f
+    ): List<DeadZone> = ZoneAnalyzer.zones(_state.value.samples, orientation, minScore)
 
     fun sessionSummary(): String {
         val s = _state.value

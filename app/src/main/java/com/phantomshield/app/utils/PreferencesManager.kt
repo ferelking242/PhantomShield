@@ -22,6 +22,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_STYLUS_TIMEOUT = "stylus_timeout_ms"
         private const val KEY_ENABLE_PERIODIC_SAMPLING = "enable_periodic_sampling"
         private const val KEY_GHOST_SCORE_THRESHOLD = "ghost_score_threshold"
+        private const val KEY_AUTO_BLOCK = "auto_block_after_analysis"
         
         // Default values
         const val DEFAULT_GHOST_TOUCH_THRESHOLD = 100L // milliseconds
@@ -107,6 +108,11 @@ class PreferencesManager(context: Context) {
     var ghostScoreThreshold: Float
         get() = prefs.getFloat(KEY_GHOST_SCORE_THRESHOLD, DEFAULT_GHOST_SCORE_THRESHOLD)
         set(value) = prefs.edit().putFloat(KEY_GHOST_SCORE_THRESHOLD, value.coerceIn(0.2f, 0.95f)).apply()
+
+    /** Analyse at the end of a session and start blocking the deduced zones straight away. */
+    var autoBlockAfterAnalysis: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_BLOCK, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_BLOCK, value).apply()
 
     // Clear all data
     fun clearAll() {

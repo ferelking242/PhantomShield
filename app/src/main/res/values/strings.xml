@@ -88,5 +88,8 @@
     <string name="monitor_notification_title">Recording touches</string>
     <string name="monitor_notification_text">Phantom Shield is capturing the screen to detect phantom taps</string>
     <string name="monitor_notification_stop">Stop</string>
+    <string name="monitor_need_overlay">Allow "Display over other apps" so the detection overlay can record touches</string>
+    <string name="tile_label">Detect ghosts</string>
+    <string name="session_started">Detection session started - leave the phone idle</string>
 </resources>
 

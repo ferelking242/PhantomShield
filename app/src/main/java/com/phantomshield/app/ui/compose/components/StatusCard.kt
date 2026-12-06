@@ -1,5 +1,6 @@
 package com.phantomshield.app.ui.compose.components
 
+import com.phantomshield.app.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -9,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.phantomshield.app.ui.theme.StatusActive
@@ -26,10 +28,13 @@ fun StatusCard(
     description: String,
     modifier: Modifier = Modifier
 ) {
-    val (icon, color, statusText) = when (status) {
-        ServiceStatus.ACTIVE -> Triple(Icons.Default.CheckCircle, StatusActive, "Active")
-        ServiceStatus.PAUSED -> Triple(Icons.Default.Pause, StatusPaused, "Paused")
-        ServiceStatus.STOPPED -> Triple(Icons.Default.Error, StatusStopped, "Stopped")
+    val icon: androidx.compose.ui.graphics.painter.Painter
+    val color: androidx.compose.ui.graphics.Color
+    val statusText: String
+    when (status) {
+        ServiceStatus.ACTIVE -> { icon = painterResource(R.drawable.ic_check_circle); color = StatusActive; statusText = "Active" }
+        ServiceStatus.PAUSED -> { icon = painterResource(R.drawable.ic_pause); color = StatusPaused; statusText = "Paused" }
+        ServiceStatus.STOPPED -> { icon = painterResource(R.drawable.ic_alert_circle); color = StatusStopped; statusText = "Stopped" }
     }
     
     Card(
@@ -43,7 +48,7 @@ fun StatusCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = icon,
+                painter = icon,
                 contentDescription = statusText,
                 tint = color,
                 modifier = Modifier.size(32.dp)
